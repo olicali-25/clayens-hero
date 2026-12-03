@@ -25,7 +25,7 @@ var HDESC={f:'Four aircraft facing the viewer on a tarmac: a launcher, a helicop
 var introT=[];function intro(){introT.forEach(clearTimeout);introT=[];var V=hero.dataset.v;VS.forEach(function(v){var vi=v.querySelector('.vi');vi.classList.remove('in');var fly=V!=='f'&&(v.classList.contains('hl')||v.classList.contains('ft')||v.classList.contains('f22'));v.classList.toggle('fly',fly);var im=v.querySelector('img[data-fly]');if(im){if(!im.dataset.gnd)im.dataset.gnd=im.getAttribute('src');var src=fly?im.dataset.fly:im.dataset.gnd;if(im.getAttribute('src')!==src)im.setAttribute('src',src)}var d;if(V==='f')d=v.classList.contains('back')?0:v.classList.contains('mid')?260:520;else d=v.classList.contains('ln')?0:v.classList.contains('jt')?350:v.classList.contains('rk')?500:900;introT.push(setTimeout(function(){vi.classList.add('in')},reduce?0:250+d))})}
 function setV(V){hero.dataset.v=V;$('#hdesc').textContent=HDESC[V];document.querySelectorAll('.vsw button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===V))});void hero.offsetWidth;intro();zo=null}
 document.querySelectorAll('.vsw button').forEach(function(b){b.addEventListener('click',function(){setV(b.dataset.v)})});
-var qv=(location.search.match(/hero=([fhi])/)||[])[1];hero.dataset.v=qv||'h';Promise.all([].map.call(document.querySelectorAll('#hero img, #wm'),function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){setV(qv||'h')});[BASE+'img/front-fighter.webp',BASE+'img/front-f22.webp',BASE+'img/cockpit-aube.webp'].forEach(function(u){var i=new Image();i.src=u});if(/variantes/.test(location.search))document.querySelector('.vsw').style.display='flex';
+var qv=(location.search.match(/hero=([fhi])/)||[])[1];hero.dataset.v=qv||'h';Promise.all([].map.call(document.querySelectorAll('#hero img, #wm'),function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){setV(qv||'h')});if(/variantes/.test(location.search))document.querySelector('.vsw').style.display='flex';
 function sm(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 var ck=$('#ck'),ckb=ck.querySelector('.ckb'),ckc=ck.querySelector('.ckc'),glass=$('#glass'),PS=0,zo=null;addEventListener('resize',function(){zo=null});
 /* point de zoom : le pare-brise de l'avion de ligne (50 % de la largeur, 44 % de la hauteur de l'image) */
@@ -370,7 +370,7 @@ if (cv) try {
   vehicule3d({ sel: '.v.ln', canvas: '.l3d', glb: 'avion_a320_realiste.web.glb', glbm: 'avion_a320_realiste.m.glb', cam: avcam ? avcam.split(',').map(Number) : [22.5, 2.7, 7], sol: true, cockpit: true, decollage: !!window.HERO_DECOLLAGE });
   // chasseurs : en sortant vers la droite, virage sur l'aile droite, nez qui tourne vers la droite et cabre légèrement
   vehicule3d({ sel: '.v.ft', glb: 'chasseur_5f_realiste.web.glb', glbm: 'chasseur_5f_realiste.m.glb', cam: [20, 1.2, 1.6], bas: 0.24, vol: true, flotte: 0.15, sortie: [-0.16, 0.32, -0.8, 45] });
-  vehicule3d({ sel: '.v.f22', glb: 'f22.web.glb', cam: [19.76, 0.7, 2.78], vol: true, flotte: 0.15, sortie: [-0.16, 0.32, -0.8, 45] });
+  // 03/12 : F-22 retiré (seuls A320, hélico, Mirage et fusée sont gardés dans le hero)
   // jet d'affaires : retiré à la demande (image d'origine conservée)
   vehicule3d({ sel: '.v.rk', glb: 'fusee_f9_realiste.web.glb', cam: [215.6, 7.3, 49.0], cadre: 'hauteur' });
 }
