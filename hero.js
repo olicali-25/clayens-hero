@@ -29,13 +29,17 @@ var qv=(location.search.match(/hero=([fhi])/)||[])[1];hero.dataset.v=qv||'h';Pro
 function sm(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 var ck=$('#ck'),ckb=ck.querySelector('.ckb'),ckc=ck.querySelector('.ckc'),glass=$('#glass'),PS=0,zo=null;addEventListener('resize',function(){zo=null});
 /* point de zoom : le pare-brise de l'avion de ligne (50 % de la largeur, 44 % de la hauteur de l'image) */
-function zoomOrigin(){var ln=scene.querySelector('.v.ln'),cs=getComputedStyle(ln),W=scene.offsetWidth,Hs=scene.offsetHeight,x=parseFloat(cs.getPropertyValue('--x')),b=parseFloat(cs.getPropertyValue('--b')),w=parseFloat(cs.getPropertyValue('--w')),ih=w/100*W*475/1186;var ox=x/100*W,oy=b/100*Hs-ih*(1-.44);var sr=hpin.getBoundingClientRect(),top=parseFloat(getComputedStyle(scene).top)||0;return {ox:ox,oy:oy,sy:top+oy,ph:hpin.offsetHeight}}
+function zoomOrigin(){var ln=scene.querySelector('.v.ln'),cs=getComputedStyle(ln),W=scene.offsetWidth,Hs=scene.offsetHeight,x=parseFloat(cs.getPropertyValue('--x')),b=parseFloat(cs.getPropertyValue('--b')),w=parseFloat(cs.getPropertyValue('--w')),ih=w/100*W*475/1186;var ox=x/100*W,oy=b/100*Hs-ih*(1-.44);var sr=hpin.getBoundingClientRect(),top=parseFloat(getComputedStyle(scene).top)||0;return {ox:ox,oy:oy,sy:top+oy,ph:hpin.offsetHeight,hz:top+.49*Hs}}
+/* v1.2.11 (09/12, repris du test de Mike du 04/12) : 1) la caméra suit l'avion de ligne vers le haut jusqu'au ciel ; 2) pas de tir fixe derrière la fusée (ordinateur), qui s'efface au décollage */
+var cielH=document.createElement('div');cielH.className='ciel-haut';cielH.setAttribute('aria-hidden','true');var tarE=scene.querySelector('.tar');scene.insertBefore(cielH,tarE?tarE.nextSibling:scene.firstChild);
+function panCiel(q){return sm(q)*Math.max(0,zo.ph-zo.hz+.06*zo.ph)}
+(function(){var st=document.createElement('style');st.id='hero-ciel-rampe';st.textContent='@media (min-width:901px){#hero[data-v=h][data-rampe] .v.rk{--b:49.7!important}#hero[data-v=h][data-rampe] .v.rk .sh{display:none!important}#hero[data-v=h] .v.rampe{--x:37.19!important;--b:50.5!important;--w:1.02!important;z-index:1}#hero .v.rampe i{position:absolute;left:-348%;width:648%;bottom:0;aspect-ratio:44/80;background:url('+BASE+'img/rampe-lancement.webp) center/100% 100% no-repeat}#hero .v.rampe .vi::after{content:"";position:absolute;left:-340%;right:-560%;bottom:-2px;height:4px;border-radius:50%;background:linear-gradient(90deg,rgba(40,48,58,0),rgba(40,48,58,.45) 35%,rgba(40,48,58,0));filter:blur(1.5px)}}@media (max-width:900px){#hero .v.rampe{display:none}}#hero .ciel-haut{position:absolute;left:-150%;right:-150%;bottom:92%;height:320vh;pointer-events:none;background:linear-gradient(to top,rgba(201,222,236,0) 0,rgb(201,222,236) 44px,rgb(184,209,230) 60vh,rgb(158,192,222) 200vh)}';document.head.appendChild(st);var rk=scene.querySelector('.v.rk');if(rk){hero.setAttribute('data-rampe','');var d=document.createElement('div');d.className='v back rampe';d.setAttribute('aria-hidden','true');d.innerHTML='<div class="vi in"><i></i></div>';rk.parentNode.insertBefore(d,rk)}})();
 function heroFrame(y,H){var tot=hero.offsetHeight-H;if(y>tot+H)return;var T=Math.max(0,Math.min(1,y/tot));
-  if(reduce){var on=T>.35;ckOn=on;ck.style.opacity=on?'1':'0';ckb.style.transform='none';for(var j=0;j<ws.length;j++)ws[j].classList.add('on');var g=String(on?0:1);hbase.style.opacity=g;meet.style.opacity=g;notch.style.opacity=g;meet.style.pointerEvents=on?'none':'';return}
+  if(reduce){var on=T>.35;if(!zo)zo=zoomOrigin();scene.style.transform='translate(-50%,var(--ty)) translate3d(0,'+(on?panCiel(1):0).toFixed(1)+'px,0)';ckOn=on;ck.style.opacity=on?'1':'0';ckb.style.transform='none';for(var j=0;j<ws.length;j++)ws[j].classList.add('on');var g=String(on?0:1);var rp=scene.querySelector('.v.rampe');if(rp)rp.style.opacity=g;hbase.style.opacity=g;meet.style.opacity=g;notch.style.opacity=g;meet.style.pointerEvents=on?'none':'';return}
   /* lissage : la progression suit le défilement avec un léger amorti */
   PS+=(T-PS)*.16;if(Math.abs(T-PS)<.0004)PS=T;var p=PS;
   if(!zo)zo=zoomOrigin();
-  var z=sm(p/.6),Smax=mqM.matches?6:5,s=1,dy=0;/* variante : pas de zoom, l'avion décolle de face */var lnv=scene.querySelector('.v.ln');lnv.style.setProperty('--decol',Math.max(0,Math.min(1,p/.5)).toFixed(4));
+  var z=sm(p/.6),Smax=mqM.matches?6:5,s=1,dy=panCiel((p-.2)/.4);/* v1.2.11 : la caméra suit l'avion vers le haut *//* variante : pas de zoom, l'avion décolle de face */var lnv=scene.querySelector('.v.ln');lnv.style.setProperty('--decol',Math.max(0,Math.min(1,p/.5)).toFixed(4));
   scene.style.transformOrigin=zo.ox+'px '+zo.oy+'px';scene.style.transform='translate(-50%,var(--ty)) translate3d(0,'+dy.toFixed(1)+'px,0) scale('+s.toFixed(4)+')';
   var e=sm(p/.4);
   /* sortie des appareils, trajectoires d'après les mouvements réels :
@@ -52,7 +56,7 @@ function heroFrame(y,H){var tot=hero.offsetHeight-H;if(y>tot+H)return;var T=Math
     else{dx=side*e*40*far;dy=0;op=1-sm(p/.3);so=e}
     v.style.transform='translate(calc(-50% + '+dx.toFixed(2)+'vw),calc(-100% + '+dy.toFixed(2)+'vh)) rotate('+rot.toFixed(2)+'deg) scale('+k.toFixed(4)+')';
     v.style.opacity=String(op);v.style.setProperty('--sortie',so.toFixed(4))});
-  wm.style.opacity=String(1-sm(p/.3));
+  wm.style.opacity=String(1-sm(p/.3));var rp=scene.querySelector('.v.rampe');if(rp)rp.style.opacity=String(1-sm((p-.34)/.14));
   var f=String(1-sm(p/.14));hbase.style.opacity=f;meet.style.opacity=f;notch.style.opacity=f;meet.style.pointerEvents=p>.1?'none':'';
   /* traversée du pare-brise : reflet de vitre, puis le cockpit prend le relais en continuant le mouvement */
   var g1=sm((z-.42)/.2),g2=1-sm((z-.72)/.22);glass.style.opacity='0';
