@@ -6,6 +6,9 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const BASE = new URL('./', import.meta.url).href;
+// 09/12 perfs : l'avion de ligne (premier plan) se charge seul d'abord, les autres modèles ensuite (au plus tard après 4 s)
+let avionOk; const AVION = new Promise((r) => { avionOk = r; setTimeout(r, 4000); });
+function charger(l, prio, ...a) { if (prio) l.load(...a); else AVION.then(() => l.load(...a)); }
 window.HERO_DECOLLAGE = true;   // l'avion décolle de face au défilement
 (function(){
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -101,7 +104,7 @@ if (cv) try {
     const d = Math.max(halfH / Math.tan(vf), halfW / (Math.tan(vf) * cam.aspect));
     cam.position.set(0, FIT.cy + d * 0.07, d + (FIT.dz || 0)); cam.lookAt(0, FIT.cy, 0); cam.updateProjectionMatrix();
   }
-  loader.load(BASE + '3d/' + (matchMedia('(max-width: 767px)').matches ? 'helico_ec135_realiste.m.glb' : 'helico_ec135_realiste.web.glb'), (g) => {   // 2K sur ordinateur, 1K sur téléphone
+  charger(loader, false, BASE + '3d/' + (matchMedia('(max-width: 767px)').matches ? 'helico_ec135_realiste.m.glb' : 'helico_ec135_realiste.web.glb'), (g) => {   // 2K sur ordinateur, 1K sur téléphone
     const m = g.scene; pivot.add(m);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3());
     FIT.w = sz.x; FIT.h = sz.y; FIT.cy = (bb.min.y + bb.max.y) / 2; FIT.dz = sz.z / 2;
@@ -304,7 +307,8 @@ if (cv) try {
       }
       // téléphone : version allégée (textures 1K) si elle existe
       const fichier = (o.glbm && matchMedia('(max-width: 767px)').matches) ? o.glbm : o.glb;
-      loader.load(BASEV + '3d/' + fichier, (g) => {
+      charger(loader, o.prio, BASEV + '3d/' + fichier, (g) => {
+        if (o.prio) avionOk();
         model = g.scene; scene.add(model);
         const bb = new THREE.Box3().setFromObject(model), sz = bb.getSize(new THREE.Vector3());
         model.position.x -= (bb.min.x + bb.max.x) / 2; model.position.y -= bb.min.y;
@@ -367,11 +371,11 @@ if (cv) try {
           r.compileAsync ? r.compileAsync(scene, cam).then(go, go) : go();
         };
         if (img.complete && img.naturalWidth) pret(); else img.addEventListener('load', pret, { once: true });
-      }, undefined, (e) => console.warn('3D ' + o.glb + ' : repli image', e));
+      }, undefined, (e) => { if (o.prio) avionOk(); console.warn('3D ' + o.glb + ' : repli image', e); });
     } catch (e) { console.warn('3D ' + o.glb + ' indisponible', e); }
   }
   const avcam = new URLSearchParams(location.search).get('avcam');
-  vehicule3d({ sel: '.v.ln', canvas: '.l3d', glb: 'avion_a320_realiste.web.glb', glbm: 'avion_a320_realiste.m.glb', cam: avcam ? avcam.split(',').map(Number) : [22.5, 2.7, 7], sol: true, cockpit: true, decollage: !!window.HERO_DECOLLAGE });
+  vehicule3d({ sel: '.v.ln', canvas: '.l3d', prio: true, glb: 'avion_a320_realiste.web.glb', glbm: 'avion_a320_realiste.m.glb', cam: avcam ? avcam.split(',').map(Number) : [22.5, 2.7, 7], sol: true, cockpit: true, decollage: !!window.HERO_DECOLLAGE });
   // chasseurs : en sortant vers la droite, virage sur l'aile droite, nez qui tourne vers la droite et cabre légèrement
   vehicule3d({ sel: '.v.ft', glb: 'chasseur_5f_realiste.web.glb', glbm: 'chasseur_5f_realiste.m.glb', cam: [20, 1.2, 1.6], bas: 0.24, vol: true, flotte: 0.15, sortie: [-0.16, 0.32, -0.8, 45] });
   // 03/12 : F-22 retiré (seuls A320, hélico, Mirage et fusée sont gardés dans le hero)
