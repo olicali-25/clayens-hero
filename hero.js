@@ -355,8 +355,8 @@ if (cv) try {
         const pr = Math.min((s > 1.15 ? PRV : Math.min(PRV, 1.5)) * s, 4096 / Math.max(lw, 1), 4096 / Math.max(lh, 1));
         const t2 = pr.toFixed(3) + ',' + lw.toFixed(1) + ',' + lh.toFixed(1);
         if (t2 !== taille) { taille = t2; r.setPixelRatio(pr); r.setSize(lw, lh, false); }   // redimensionner réalloue le canvas : seulement si ça change
-        // planche de bord détaillée : invisible derrière le pare-brise teinté au repos, dessinée seulement en approche
-        for (const n of lourds) n.visible = s > 1.15 || dc > 0.05;
+        // planche de bord détaillée : toujours dessinée (retour QA du 10/12 : absente à l'arrivée, elle n'apparaissait qu'au premier défilement)
+        for (const n of lourds) n.visible = true;
         const om = ss.toFixed(4) + ',' + dc.toFixed(4);
         if (om !== ombre) { ombre = om; r.shadowMap.needsUpdate = true; }
         r.render(scene, cam); apresV();
