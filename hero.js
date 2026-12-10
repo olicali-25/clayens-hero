@@ -8,6 +8,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const BASE = new URL('./', import.meta.url).href;
 // 09/12 perfs : l'avion de ligne (premier plan) se charge seul d'abord, les autres modèles ensuite (au plus tard après 4 s)
 let avionOk; const AVION = new Promise((r) => { avionOk = r; setTimeout(r, 4000); });
+// 10/12 retour sur l'accueil (fichiers en cache) : tout se charge en même temps, et si les images des appareils sont gardées,
+// pas d'intro en fondu : le hero s'affiche complet tout de suite (ordinateur, haut de page)
+try {
+  if (sessionStorage.getItem('h3vu')) avionOk(); else AVION.then(() => sessionStorage.setItem('h3vu', '1'));
+  window.HERO_RETOUR = scrollY < 5 && !matchMedia('(max-width:900px)').matches && Object.keys(sessionStorage).some((k) => k.indexOf('h3s:') === 0);
+} catch (e) {}
 function charger(l, prio, ...a) { if (prio) l.load(...a); else AVION.then(() => l.load(...a)); }
 window.HERO_DECOLLAGE = true;   // l'avion décolle de face au défilement
 (function(){
@@ -25,7 +31,7 @@ var wm=$('#wm');
 var hero=$('#hero'),scene=$('#scene'),VS=[].slice.call(document.querySelectorAll('#hero .v')),hbase=$('#hbase'),meet=$('#meet'),hwhite=$('#hwhite'),notch=document.querySelector('#hero .notch')||document.createElement('i');
 var hpin=document.querySelector('#hero .pin'),mqM=matchMedia('(max-width:900px)');function placeUI(){var t=mqM.matches?hpin:scene;if(hbase.parentNode!==t){t.insertBefore(hbase,t.querySelector('.white'));t.insertBefore(meet,t.querySelector('.white'))}}placeUI();(mqM.addEventListener?mqM.addEventListener('change',placeUI):mqM.addListener(placeUI));
 var HDESC={f:'Four aircraft facing the viewer on a tarmac: a launcher, a helicopter, an airliner in the centre and a fighter (3D renders).',h:'An airliner facing the viewer on a tarmac, with a helicopter and a fighter flying above it (3D renders).',i:'An airliner facing the viewer on a tarmac, a helicopter and a fighter flying above it and a launcher lifting off in the distance (3D renders).'};
-var introT=[];function intro(){introT.forEach(clearTimeout);introT=[];var V=hero.dataset.v;VS.forEach(function(v){var vi=v.querySelector('.vi');vi.classList.remove('in');var fly=V!=='f'&&(v.classList.contains('hl')||v.classList.contains('ft')||v.classList.contains('f22'));v.classList.toggle('fly',fly);var im=v.querySelector('img[data-fly]');if(im){if(!im.dataset.gnd)im.dataset.gnd=im.getAttribute('src');var src=fly?im.dataset.fly:im.dataset.gnd;if(im.getAttribute('src')!==src)im.setAttribute('src',src)}var d;if(V==='f')d=v.classList.contains('back')?0:v.classList.contains('mid')?260:520;else d=v.classList.contains('ln')?0:v.classList.contains('jt')?350:v.classList.contains('rk')?500:900;introT.push(setTimeout(function(){vi.classList.add('in')},reduce?0:250+d))})}
+var introT=[],vite=!!window.HERO_RETOUR;function intro(){introT.forEach(clearTimeout);introT=[];var V=hero.dataset.v;VS.forEach(function(v){var vi=v.querySelector('.vi');vi.classList.remove('in');var fly=V!=='f'&&(v.classList.contains('hl')||v.classList.contains('ft')||v.classList.contains('f22'));v.classList.toggle('fly',fly);var im=v.querySelector('img[data-fly]');if(im){if(!im.dataset.gnd)im.dataset.gnd=im.getAttribute('src');var src=fly?im.dataset.fly:im.dataset.gnd;if(im.getAttribute('src')!==src)im.setAttribute('src',src)}var d;if(V==='f')d=v.classList.contains('back')?0:v.classList.contains('mid')?260:520;else d=v.classList.contains('ln')?0:v.classList.contains('jt')?350:v.classList.contains('rk')?500:900;if(vite){vi.style.transition='none';vi.classList.add('in');requestAnimationFrame(function(){requestAnimationFrame(function(){vi.style.transition=''})})}else introT.push(setTimeout(function(){vi.classList.add('in')},reduce?0:250+d))});vite=false}
 function setV(V){hero.dataset.v=V;$('#hdesc').textContent=HDESC[V];document.querySelectorAll('.vsw button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===V))});void hero.offsetWidth;intro();zo=null}
 document.querySelectorAll('.vsw button').forEach(function(b){b.addEventListener('click',function(){setV(b.dataset.v)})});
 var qv=(location.search.match(/hero=([fhi])/)||[])[1];hero.dataset.v=qv||'h';Promise.all([].map.call(document.querySelectorAll('#hero img, #wm'),function(i){return i.decode?i.decode().catch(function(){}):0})).then(function(){setV(qv||'h')});if(/variantes/.test(location.search))document.querySelector('.vsw').style.display='flex';
@@ -72,12 +78,57 @@ function frame(){headerState();heroFrame(scrollY,innerHeight);requestAnimationFr
 requestAnimationFrame(frame);
 })();
 
+// 10/12 retour sur l'accueil : pendant la visite, une image exacte de chaque appareil 3D est gardée (sessionStorage).
+// Au retour, elle s'affiche tout de suite à la place de l'appareil, puis la 3D prend le relais à l'identique dès qu'elle est prête.
+// Ordinateur seulement, hero au repos (haut de page), même taille d'écran ; sinon comportement inchangé.
+const SNAP = (() => {
+  const actif = !matchMedia('(max-width:900px)').matches && 'sessionStorage' in window;
+  if (actif) { const st = document.createElement('style'); st.textContent = '#hero .v.snap3d canvas{transition:none!important}'; document.head.appendChild(st); }
+  const cle = (box) => { const i = box.querySelector('.vi img'); return [innerWidth, innerHeight, document.documentElement.style.zoom || 1, i ? i.getAttribute('src') : ''].join('|'); };
+  const lire = (nom) => { try { return JSON.parse(sessionStorage.getItem('h3s:' + nom) || 'null'); } catch (e) { return null; } };
+  return function (nom, box, cv, rendre) {
+    if (!actif) return () => {};
+    let im = null, fait = false, prevu = false;
+    const j = lire(nom);
+    if (j && j.k === cle(box)) fait = true;
+    function fin() { if (!im) return; im.remove(); im = null; box.classList.remove('snap3d'); removeEventListener('scroll', fuir); }
+    function fuir() { if (scrollY > 5) fin(); }
+    if (fait && scrollY < 5) {
+      // un bloc avec image de fond (et non une balise img) : les règles du hero qui masquent les images d'attente ne s'y appliquent pas
+      im = document.createElement('div'); im.className = 'h3snap'; im.setAttribute('aria-hidden', 'true');
+      Object.assign(im.style, { position: 'absolute', left: j.l + 'px', top: j.t + 'px', width: j.w + 'px', height: j.h + 'px', zIndex: getComputedStyle(cv).zIndex, pointerEvents: 'none', background: 'url(' + j.u + ') center / 100% 100% no-repeat' });
+      cv.parentNode.insertBefore(im, cv); box.classList.add('snap3d');
+      addEventListener('scroll', fuir, { passive: true });
+    }
+    function prendre() {
+      if (scrollY > 5 || document.hidden || !cv.width) { prevu = false; return; }
+      fait = true;
+      try {
+        rendre();   // nouveau rendu puis lecture immédiate (le tampon WebGL n'est pas conservé entre deux images)
+        const f = Math.min(1, 1600 / cv.width), c = document.createElement('canvas');
+        c.width = Math.round(cv.width * f); c.height = Math.round(cv.height * f);
+        c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+        const u = c.toDataURL('image/webp', 0.85);
+        if (u.length < 1.2e6) sessionStorage.setItem('h3s:' + nom, JSON.stringify({ k: cle(box), u, l: cv.offsetLeft, t: cv.offsetTop, w: cv.offsetWidth, h: cv.offsetHeight }));
+      } catch (e) {}
+    }
+    // à appeler juste après chaque rendu de l'appareil
+    return function apres() {
+      if (im) { const x = im; requestAnimationFrame(() => requestAnimationFrame(() => { if (im === x) fin(); })); }
+      if (fait || prevu || scrollY > 5) return;
+      prevu = true;   // capture 3 s après le premier rendu, quand le navigateur est libre (une fois par session et par taille d'écran)
+      setTimeout(() => (window.requestIdleCallback || setTimeout)(prendre, { timeout: 3000 }), 3000);
+    };
+  };
+})();
+
 // Hélico 3D du hero (GLB Clayens). L'image d'origine reste en repli si WebGL ou le chargement échoue.
 const box = document.querySelector('#hero .v.hl'), cv = box && box.querySelector('.h3d');
 if (cv) try {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(max-width:900px)').matches || navigator.hardwareConcurrency <= 4;
   const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  const apresH = SNAP('hl', box, cv, () => r.render(scene, cam));
   r.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // petit canvas : 1,5 suffit
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
   r.outputColorSpace = THREE.SRGBColorSpace;
@@ -136,6 +187,7 @@ if (cv) try {
         pivot.rotation.z = -0.07 * calme + 0.42 * ss + Math.sin(t * 0.35 + 1) * 0.02 * calme; // inclinaison à gauche dans le virage
       } else { pivot.rotation.set(0.1, 0.28, -0.07); }
       r.render(scene, cam);
+      apresH();
     }
     requestAnimationFrame(loop);
   }
@@ -195,6 +247,7 @@ if (cv) try {
     if (!cv || !img) return;
     try {
       const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+      const apresV = SNAP(o.sel, box, cv, () => r.render(scene, cam));
       r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;   // même rendu que l'hélico
       r.outputColorSpace = THREE.SRGBColorSpace;
       r.shadowMap.enabled = !!o.sol; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -306,7 +359,7 @@ if (cv) try {
         for (const n of lourds) n.visible = s > 1.15 || dc > 0.05;
         const om = ss.toFixed(4) + ',' + dc.toFixed(4);
         if (om !== ombre) { ombre = om; r.shadowMap.needsUpdate = true; }
-        r.render(scene, cam);
+        r.render(scene, cam); apresV();
       }
       // téléphone : version allégée (textures 1K) si elle existe
       const fichier = (o.glbm && matchMedia('(max-width: 767px)').matches) ? o.glbm : o.glb;
