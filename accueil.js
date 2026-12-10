@@ -50,3 +50,6 @@ function frame(ts){var t=(ts||0)/1000,y=scrollY,H=innerHeight;
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 })();
+
+/* Moxxy 10/12 (réunion client) : logo Paris Air Show recadré pour remplir son cadre dans le carrousel des salons */
+(function(){var u='https://cdn.jsdelivr.net/gh/olicali-25/clayens-hero@'+'193cd19bbd6e8cf0e3226912890832e19e9bc93d'+'/img/paris-air-show-27-v2.webp';document.querySelectorAll('.meet img[src*="paris-air-show-27.webp"]').forEach(function(i){i.src=u})})();
