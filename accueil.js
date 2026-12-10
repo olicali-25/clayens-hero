@@ -56,3 +56,9 @@ requestAnimationFrame(frame);
 
 /* Moxxy 10/12 (réunion client) : sur la carte, Mexico et North Africa gardent leur point mais sans libellé */
 (function(){function f(){document.querySelectorAll('.plants_mapin .mk').forEach(function(m){var sp=m.querySelector('span');if(sp&&/^(mexico|north africa)$/i.test(sp.textContent.trim())){m.setAttribute('aria-label',sp.textContent.trim());m.removeAttribute('title');sp.remove()}})}f();setTimeout(f,500);document.addEventListener('DOMContentLoaded',f)})();
+
+/* Moxxy 10/12 (QA Mike, retour 2) : ordinateur, menu transparent pendant toute l'animation du hero (avion puis texte), blanc une seule fois à la fin */
+(function(){var hd=document.querySelector('.nav_component'),hero=document.getElementById('hero');if(!hd||!hero)return;var mq=matchMedia('(min-width:992px)');function g(){if(mq.matches&&scrollY<hero.offsetTop+hero.offsetHeight-innerHeight&&hd.classList.contains('solid'))hd.classList.remove('solid')}new MutationObserver(g).observe(hd,{attributes:true,attributeFilter:['class']});addEventListener('scroll',g,{passive:true});g()})();
+
+/* Moxxy 10/12 (QA Mike, retours 5 et 8) : carte marché cliquable en entier. Ordinateur : la carte ouverte au survol. Mobile : chaque carte (fixes, sans animation). */
+(function(){var mq=matchMedia('(max-width:767px)');document.querySelectorAll('.markets_panel').forEach(function(p){var a=p.querySelector('.markets_button[href]');if(!a)return;p.addEventListener('click',function(e){if(e.target.closest('a'))return;if(!mq.matches&&!p.classList.contains('on'))return;e.preventDefault();e.stopImmediatePropagation();if(e.ctrlKey||e.metaKey)window.open(a.href,'_blank');else location.href=a.href},true)})})();
