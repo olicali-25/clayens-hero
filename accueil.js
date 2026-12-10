@@ -53,3 +53,6 @@ requestAnimationFrame(frame);
 
 /* Moxxy 10/12 (réunion client) : logo Paris Air Show recadré pour remplir son cadre dans le carrousel des salons */
 (function(){var u='https://cdn.jsdelivr.net/gh/olicali-25/clayens-hero@'+'193cd19bbd6e8cf0e3226912890832e19e9bc93d'+'/img/paris-air-show-27-v2.webp';document.querySelectorAll('.meet img[src*="paris-air-show-27.webp"]').forEach(function(i){i.src=u})})();
+
+/* Moxxy 10/12 (réunion client) : sur la carte, Mexico et North Africa gardent leur point mais sans libellé */
+(function(){function f(){document.querySelectorAll('.plants_mapin .mk').forEach(function(m){var sp=m.querySelector('span');if(sp&&/^(mexico|north africa)$/i.test(sp.textContent.trim())){m.setAttribute('aria-label',sp.textContent.trim());m.removeAttribute('title');sp.remove()}})}f();setTimeout(f,500);document.addEventListener('DOMContentLoaded',f)})();
