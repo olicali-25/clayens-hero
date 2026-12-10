@@ -1,4 +1,4 @@
-/* Accueil Clayens : bandeau, historique (ciel, dates), carte des sites. Version du 10/12 (b) : curseur orange calé sur le repère actif, graduations alignées sur les repères (4 par intervalle) ; dates de l'historique également espacées, grande date = année de l'événement en cours, synchronisée avec le texte. */
+/* Accueil Clayens : bandeau, historique (ciel, dates), carte des sites. Version du 10/12 (c) : bandeau « A World of Opportunities » lié au défilement, une phrase entière traverse l'écran pendant le passage du bandeau ; curseur orange calé sur le repère actif, graduations alignées sur les repères (4 par intervalle) ; dates de l'historique également espacées, grande date = année de l'événement en cours, synchronisée avec le texte. */
 (function(){
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $=function(s){return document.querySelector(s)};
@@ -44,7 +44,7 @@ function go(k){mcur=k;var W=win.clientWidth,H=win.clientHeight,mh=W*1530/2800;in
 addEventListener('resize',function(){go(Math.max(0,mcur))});go(0);
 }
 function frame(ts){var t=(ts||0)/1000,y=scrollY,H=innerHeight;
-  if(tr){vel+=(y-lastY)*.25;lastY=y;vel*=.9;tx-=(reduce?0:.6)+Math.abs(vel)*.4;var half=tr.scrollWidth/2;if(-tx>half)tx+=half;tr.style.transform='translate3d('+tx+'px,0,0)';}
+  if(tr){var tk=tr.parentElement.getBoundingClientRect(),it=tr.children[1]||tr.children[0];if(it&&tk.bottom>-50&&tk.top<H+50){var zz=parseFloat(document.documentElement.style.zoom)||1,vw=innerWidth/zz,mg=Math.min(48,vw*.05),w=it.offsetWidth,p=(H-tk.top)/(H+tk.height),q=(p-.2)/.6;tx=-it.offsetLeft+mg-q*Math.max(0,w-(vw-2*mg));tr.style.transform='translate3d('+tx.toFixed(1)+'px,0,0)'}}
   if(histOK){var hr=hist.getBoundingClientRect(),htot=hist.offsetHeight-2*H;if(hr.top<H&&hr.bottom>0){var hp=Math.min(1,Math.max(0,-hr.top/htot));HT=hp;var f=hp*(HI.length-1),si=Math.min(HI.length-1,Math.round(f));setStep(si);if(yearEl.textContent!==HI[si][0])yearEl.textContent=HI[si][0];var ys=si/(HI.length-1);now.style.left=(ys*100)+'%';yearEl.style.left=(ys*100)+'%';yearEl.style.transform='translateX('+(-ys*100).toFixed(1)+'%)';hist.classList.toggle('space',hp>.6);(fab&&fab.classList.toggle('dark',hp>.6&&hr.top<=0&&hr.bottom>H));drawSky(t)}}
   if(histOK){var pl=document.getElementById('plants');if(pl){var pt=pl.getBoundingClientRect().top,r=Math.min(1,Math.max(0,1-pt/H));if(pt<H*1.05&&pt>-H*.2){var st=hist.querySelector('.stage');st.style.transform='none';st.style.filter='brightness('+(1-.3*r)+')';pl.style.transform='none';pl.style.borderRadius=(28*(1-r))+'px '+(28*(1-r))+'px 0 0'}}}
   requestAnimationFrame(frame)}
