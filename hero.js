@@ -95,14 +95,17 @@ if (cv) try {
   let rotor, fan, ready = false, visible = true, last = performance.now(), t = 0, rendu = 0;
   const ckH = document.getElementById('ck');
   const FIT = { w: 15, h: 6, cy: 2.3 };
+  const EXT = 1.3; cv.style.height = (120 * EXT) + '%';   // canvas 30 % plus haut, prolongé vers le bas
   function size() {
+    // zone de dessin agrandie vers le bas (EXT) : les patins ne sont plus coupés quand l'hélico pique du nez à la sortie ; cadrage inchangé (setViewOffset)
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-    r.setSize(w, h, false); cam.aspect = w / h;
+    const h0 = h / EXT;
+    r.setSize(w, h, false); cam.aspect = w / h0;
     // cadrage : disque rotor (13,4 m) + marge, centré sur le milieu de l'appareil
     // cadrage calculé sur le modèle chargé : envergure du rotor en largeur, hauteur totale + marge
     const halfW = FIT.w / 2 * 1.04, halfH = FIT.h / 2 * 1.1, vf = THREE.MathUtils.degToRad(cam.fov) / 2;
     const d = Math.max(halfH / Math.tan(vf), halfW / (Math.tan(vf) * cam.aspect));
-    cam.position.set(0, FIT.cy + d * 0.07, d + (FIT.dz || 0)); cam.lookAt(0, FIT.cy, 0); cam.updateProjectionMatrix();
+    cam.position.set(0, FIT.cy + d * 0.07, d + (FIT.dz || 0)); cam.lookAt(0, FIT.cy, 0); cam.setViewOffset(w, h0, 0, 0, w, h); cam.updateProjectionMatrix();
   }
   charger(loader, false, BASE + '3d/' + (matchMedia('(max-width: 767px)').matches ? 'helico_ec135_realiste.m.glb' : 'helico_ec135_realiste.web.glb'), (g) => {   // 2K sur ordinateur, 1K sur téléphone
     const m = g.scene; pivot.add(m);
